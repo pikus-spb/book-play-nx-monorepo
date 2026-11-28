@@ -6,7 +6,7 @@ import {
 } from '@book-play/constants';
 import { TtsParams, Voices } from '@book-play/models';
 import { error, log } from '@book-play/utils-common';
-import { isAbortError } from '@book-play/utils-node';
+import { isAbortError, removeStaleTempFiles } from '@book-play/utils-node';
 import bodyParser from 'body-parser';
 import cors from 'cors';
 import express from 'express';
@@ -15,8 +15,6 @@ import http from 'http';
 import * as https from 'node:https';
 import EdgeTtsApp from './edge.tts.app.ts';
 import F5TtsApp from './f5.tts.app';
-import GoogleTtsApp from './google.tts.app';
-import PiperTtsApp from './piper.tts.app.ts';
 
 const privateKey = fs.readFileSync(environment.HTTPS_PRIVATE_KEY, 'utf8');
 const certificate = fs.readFileSync(environment.HTTPS_CERTIFICATE, 'utf8');
@@ -24,6 +22,7 @@ const credentials = { key: privateKey, cert: certificate };
 
 log('\n\n\n');
 log('Starting TTS API...');
+log(`Removed ${removeStaleTempFiles()} stale temporary file(s)`);
 log('Acquired certificate...');
 log('Run Express...');
 log('CORS options: ' + JSON.stringify(CORS_OPTIONS));
@@ -60,17 +59,8 @@ expressApp.post('/tts', async (req: express.Request, res: express.Response) => {
 
   let mp3Data = null;
   try {
-    if (params.voice === Voices.Vasilisa) {
-      mp3Data = await new GoogleTtsApp().runTts(
-        params,
-        abortController.signal
-      );
-    } else if (params.voice === Voices.F5) {
+    if (params.voice === Voices.F5) {
       mp3Data = await new F5TtsApp().runTts(params, abortController.signal);
-    } else if (
-      [Voices.Irina, Voices.Tamara, Voices.Kirill].includes(params.voice)
-    ) {
-      mp3Data = await new PiperTtsApp().runTts(params, abortController.signal);
     } else if ([Voices.Dmitry, Voices.Svetlana].includes(params.voice)) {
       mp3Data = await new EdgeTtsApp().runTts(params, abortController.signal);
     } else {

@@ -5,6 +5,7 @@ import {
   getRandomFileNames,
   pitch,
   rate,
+  removeFiles,
   removeSilence,
   throwIfAborted,
 } from '@book-play/utils-node';
@@ -43,13 +44,7 @@ export default class F5TtsApp {
 
       return new Blob([buffer]);
     } finally {
-      setTimeout(() => {
-        files.forEach((file) => {
-          if (fs.existsSync(file)) {
-            fs.unlinkSync(file);
-          }
-        });
-      }, 100);
+      removeFiles(files);
     }
   }
 }

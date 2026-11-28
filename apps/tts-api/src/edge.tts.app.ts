@@ -4,6 +4,7 @@ import {
   getRandomFileNames,
   pitch,
   rate,
+  removeFiles,
   removeSilence,
   runProcess,
   throwIfAborted,
@@ -39,13 +40,7 @@ export default class EdgeTtsApp {
 
       return new Blob([buffer]);
     } finally {
-      setTimeout(() => {
-        files.forEach((file) => {
-          if (fs.existsSync(file)) {
-            fs.unlinkSync(file);
-          }
-        });
-      }, 100);
+      removeFiles(files);
     }
   }
 }
