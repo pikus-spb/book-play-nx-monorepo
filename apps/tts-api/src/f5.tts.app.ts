@@ -12,11 +12,16 @@ import {
 import { Blob } from 'buffer';
 import fs from 'fs';
 
+const F5_RATE_OFFSET = 4;
+
 export default class F5TtsApp {
   @Log()
   public async runTts(params: TtsParams, signal?: AbortSignal): Promise<Blob> {
     let { text } = params;
     const files = getRandomFileNames(5, '.mp3');
+
+    // Фикс скорости для F5-TTS
+    const rateParam = String(Number(params.rate ?? 0) + F5_RATE_OFFSET);
 
     try {
       throwIfAborted(signal);
@@ -36,7 +41,7 @@ export default class F5TtsApp {
         signal,
       });
       await pitch(params.pitch ?? '0', '24000', files[1], files[2], { signal });
-      await rate(params.rate ?? '0', files[2], files[3], { signal });
+      await rate(rateParam, files[2], files[3], { signal });
       await removeSilence(files[3], files[4], { signal });
 
       throwIfAborted(signal);
