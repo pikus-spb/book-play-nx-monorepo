@@ -12,8 +12,6 @@ export class AudioPreloadingService {
   private voiceAudio = inject(VoiceAudioService);
   private audioPlayer = inject(DomAudioHelperService);
 
-  private abortControllers: AbortController[] = [];
-
   public async preloadParagraph(
     startIndex: number,
     extra: number = VOICE_CACHE_PRELOAD_EXTRA.default
@@ -25,34 +23,28 @@ export class AudioPreloadingService {
       startIndex >= 0 &&
       startIndex < textParagraphs.length;
 
-    if (dataIsValid) {
-      const endIndex =
-        startIndex + extra < textParagraphs.length
-          ? startIndex + extra
-          : textParagraphs.length - 1;
-
-      for (let i = startIndex; i <= endIndex; i++) {
-        const text = textParagraphs[i];
-        const controller = new AbortController();
-        this.abortControllers.push(controller);
-        // Always load the current paragraph first, even if it might be cached
-        // This ensures we have valid audio data before checking stop status
-        await this.voiceAudio.load(text, controller.signal);
-        
-        // If already cached from previous load, skip subsequent processing
-        if (this.voiceAudio.getCached(text)) {
-          // Break loop if the player was stopped during preloading
-          if (this.audioPlayer.stopped) {
-            this.cancelRequests();
-            break;
-          }
-        }
-      }
+    if (!dataIsValid) {
+      return;
     }
-  }
 
-  private cancelRequests(): void {
-    this.abortControllers.forEach((c) => c.abort());
-    this.abortControllers = [];
+    const endIndex =
+      startIndex + extra < textParagraphs.length
+        ? startIndex + extra
+        : textParagraphs.length - 1;
+
+    // A controller per preloading run, so one run can never cancel requests
+    // started by another (e.g. the paragraph the player is waiting for).
+    const controller = new AbortController();
+
+    for (let i = startIndex; i <= endIndex; i++) {
+      // Always load the requested paragraph: playback depends on it.
+      // Only the look-ahead is abandoned once playback has been stopped.
+      if (i > startIndex && this.audioPlayer.stopped) {
+        controller.abort();
+        break;
+      }
+
+      await this.voiceAudio.load(textParagraphs[i], controller.signal);
+    }
   }
 }

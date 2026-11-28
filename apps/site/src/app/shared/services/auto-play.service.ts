@@ -36,6 +36,7 @@ export class AutoPlayService {
   private audioPreloadingService = inject(AudioPreloadingService);
   private voiceAudio = inject(VoiceAudioService);
   private previousBookHash?: string;
+  private preloadChain?: Promise<void>;
 
   constructor() {
     this.cursorPositionService.position$
@@ -43,9 +44,7 @@ export class AutoPlayService {
         tap(() => {
           this.domHelper.showActiveParagraph();
           if (!this.audioPlayer.stopped) {
-            this.audioPreloadingService.preloadParagraph(
-              this.cursorPositionService.position
-            );
+            this.preloadParagraphsAhead(this.cursorPositionService.position);
           }
         }),
         takeUntilDestroyed()
@@ -62,7 +61,11 @@ export class AutoPlayService {
 
     effect(() => {
       const book = this.activeBook();
-      if (book && this.previousBookHash && this.previousBookHash !== book.hash) {
+      if (
+        book &&
+        this.previousBookHash &&
+        this.previousBookHash !== book.hash
+      ) {
         this.stop();
         this.domHelper.showActiveParagraph();
       }
@@ -117,6 +120,10 @@ export class AutoPlayService {
         this.activeBook()!.textParagraphs[this.cursorPositionService.position];
       this.audioPlayer.setAudio(this.voiceAudio.getCached(text));
 
+      // Preload the following paragraphs while the current one is playing,
+      // so the next paragraph is already available when playback moves on.
+      this.preloadParagraphsAhead(this.cursorPositionService.position + 1);
+
       await this.audioPlayer.play();
 
       if (
@@ -128,6 +135,45 @@ export class AutoPlayService {
         break;
       }
     }
+  }
+
+  private preloadParagraphsAhead(startIndex: number): void {
+    if (this.preloadChain) {
+      return;
+    }
+
+    const textParagraphs = this.activeBook()?.textParagraphs;
+    if (!textParagraphs) {
+      return;
+    }
+
+    // Look ahead only by a bounded window. Preloading further would keep
+    // growing the audio cache and evict the paragraphs about to be played.
+    const endIndex = Math.min(
+      startIndex + VOICE_CACHE_PRELOAD_EXTRA.default,
+      textParagraphs.length
+    );
+
+    // Skip the paragraphs that are already buffered
+    let index = startIndex;
+    while (
+      index < endIndex &&
+      this.voiceAudio.getCached(textParagraphs[index])
+    ) {
+      index++;
+    }
+
+    if (index >= endIndex) {
+      return;
+    }
+
+    this.preloadChain = this.audioPreloadingService
+      .preloadParagraph(index, endIndex - index - 1)
+      // Preloading is best effort: failed look-ahead must not break playback.
+      .catch(() => undefined)
+      .finally(() => {
+        this.preloadChain = undefined;
+      });
   }
 
   private autoScrollingEnded(): Promise<boolean> {
