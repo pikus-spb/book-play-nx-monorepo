@@ -3,7 +3,10 @@ import {
   provideHttpClient,
   withInterceptorsFromDi,
 } from '@angular/common/http';
-import { importProvidersFrom, provideZonelessChangeDetection } from '@angular/core';
+import {
+  importProvidersFrom,
+  provideZonelessChangeDetection,
+} from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
@@ -11,6 +14,7 @@ import { StarRatingModule } from 'angular-star-rating';
 
 import { MainComponent } from './components/main/main.component';
 import { APP_ROUTES } from './routing/app-routes';
+import { HttpErrorInterceptor } from './routing/http-interceptor/http-error.interceptor';
 import { UnblockContentInterceptor } from './routing/http-interceptor/unblock-content.interceptor';
 
 bootstrapApplication(MainComponent, {
@@ -23,6 +27,11 @@ bootstrapApplication(MainComponent, {
     {
       provide: HTTP_INTERCEPTORS,
       useClass: UnblockContentInterceptor,
+      multi: true,
+    },
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: HttpErrorInterceptor,
       multi: true,
     },
   ],

@@ -1,4 +1,40 @@
+@use '@angular/material' as mat;
 @use '_vars' as *;
+@use 'mat-theme' as theme;
+
+.error-toast-panel {
+  --mat-snack-bar-container-color: #{mat.get-theme-color(
+      theme.$theme,
+      error,
+      90
+    )};
+  --mat-snack-bar-supporting-text-color: #{mat.get-theme-color(
+      theme.$theme,
+      error,
+      10
+    )};
+  --mat-snack-bar-button-color: #{mat.get-theme-color(theme.$theme, error, 40)};
+  --error-toast-icon-color: #{mat.get-theme-color(theme.$theme, error, 40)};
+}
+
+body.dark .error-toast-panel {
+  --mat-snack-bar-container-color: #{mat.get-theme-color(
+      theme.$dark-theme,
+      error,
+      30
+    )};
+  --mat-snack-bar-supporting-text-color: #{mat.get-theme-color(
+      theme.$dark-theme,
+      error,
+      90
+    )};
+  --mat-snack-bar-button-color: #{mat.get-theme-color(
+      theme.$dark-theme,
+      error,
+      80
+    )};
+  --error-toast-icon-color: #{mat.get-theme-color(theme.$dark-theme, error, 80)};
+}
 
 mat-chip {
   background-color: var(

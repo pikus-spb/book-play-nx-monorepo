@@ -1,0 +1,28 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.error-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.icon {
+  flex: 0 0 auto;
+  color: var(--error-toast-icon-color, #f44336);
+}
+
+.message {
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+
+.close {
+  flex: 0 0 auto;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0;
+  color: inherit;
+}
