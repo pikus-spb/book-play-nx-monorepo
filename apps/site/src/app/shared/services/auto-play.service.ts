@@ -36,7 +36,6 @@ export class AutoPlayService {
   private audioPreloadingService = inject(AudioPreloadingService);
   private voiceAudio = inject(VoiceAudioService);
   private previousBookHash?: string;
-  private preloadChain?: Promise<void>;
 
   constructor() {
     this.cursorPositionService.position$
@@ -44,7 +43,9 @@ export class AutoPlayService {
         tap(() => {
           this.domHelper.showActiveParagraph();
           if (!this.audioPlayer.stopped) {
-            this.preloadParagraphsAhead(this.cursorPositionService.position);
+            this.audioPreloadingService.preloadParagraph(
+              this.cursorPositionService.position
+            );
           }
         }),
         takeUntilDestroyed()
@@ -61,11 +62,7 @@ export class AutoPlayService {
 
     effect(() => {
       const book = this.activeBook();
-      if (
-        book &&
-        this.previousBookHash &&
-        this.previousBookHash !== book.hash
-      ) {
+      if (book && this.previousBookHash && this.previousBookHash !== book.hash) {
         this.stop();
         this.domHelper.showActiveParagraph();
       }
@@ -120,10 +117,6 @@ export class AutoPlayService {
         this.activeBook()!.textParagraphs[this.cursorPositionService.position];
       this.audioPlayer.setAudio(this.voiceAudio.getCached(text));
 
-      // Preload the following paragraphs while the current one is playing,
-      // so the next paragraph is already available when playback moves on.
-      this.preloadParagraphsAhead(this.cursorPositionService.position + 1);
-
       await this.audioPlayer.play();
 
       if (
@@ -135,38 +128,6 @@ export class AutoPlayService {
         break;
       }
     }
-  }
-
-  private preloadParagraphsAhead(startIndex: number): void {
-    if (this.preloadChain) {
-      return;
-    }
-
-    const textParagraphs = this.activeBook()?.textParagraphs;
-    if (!textParagraphs) {
-      return;
-    }
-
-    // Skip the paragraphs that are already buffered
-    let index = startIndex;
-    while (
-      index < textParagraphs.length &&
-      this.voiceAudio.getCached(textParagraphs[index])
-    ) {
-      index++;
-    }
-
-    if (index >= textParagraphs.length) {
-      return;
-    }
-
-    this.preloadChain = this.audioPreloadingService
-      .preloadParagraph(index)
-      // Preloading is best effort: in-flight requests are aborted on stop.
-      .catch(() => undefined)
-      .finally(() => {
-        this.preloadChain = undefined;
-      });
   }
 
   private autoScrollingEnded(): Promise<boolean> {
