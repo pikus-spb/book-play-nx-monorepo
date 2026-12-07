@@ -10,6 +10,14 @@ import {
   takeUntil,
 } from 'rxjs';
 
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { name?: unknown }).name === 'AbortError'
+  );
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -62,7 +70,17 @@ export class DomAudioHelperService implements OnDestroy {
       takeUntil(this.destroyed$)
     );
 
-    await this.audio.play();
+    try {
+      await this.audio.play();
+    } catch (error) {
+      // Pausing or stopping while play() is still starting rejects it with an
+      // AbortError; that is a normal stop, not a failure.
+      if (isAbortError(error)) {
+        this.stopped$.next(true);
+        return true;
+      }
+      throw error;
+    }
 
     this.stopped$.next(false);
 
@@ -73,6 +91,17 @@ export class DomAudioHelperService implements OnDestroy {
 
   public stop() {
     this.audio.pause();
+    this.stopped$.next(true);
+  }
+
+  /**
+   * Stops playback and rewinds the audio to the beginning, so the next
+   * playback starts from the current paragraph from zero.
+   */
+  public reset() {
+    this.audio.pause();
+    this.audio.currentTime = 0;
+    this.currentSource = undefined;
     this.stopped$.next(true);
   }
 

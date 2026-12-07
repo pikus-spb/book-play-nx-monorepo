@@ -9,7 +9,9 @@ import { TtsParams } from '@book-play/models';
 import { getCurrentProtocolUrl } from '@book-play/utils-browser';
 import { createQueryString } from '@book-play/utils-common';
 import { Observable } from 'rxjs';
+import { expandRussianAbbreviations } from '../../utils/abbreviations-ru';
 import { convertNumbersToRussianWords } from '../../utils/number-to-words-ru';
+import { replaceRomanNumeralsWithArabic } from '../../utils/roman-numerals';
 import { getSettings } from '../../utils/settings';
 
 @Injectable({
@@ -25,7 +27,9 @@ export class TtsApiService {
     ) + '/tts';
 
   public textToSpeech(text: string): Observable<Blob> {
-    const textWithRussianNumbers = convertNumbersToRussianWords(text);
+    const textWithRussianNumbers = convertNumbersToRussianWords(
+      expandRussianAbbreviations(replaceRomanNumeralsWithArabic(text))
+    );
     const safeText = encodeURIComponent(textWithRussianNumbers);
     const { pitch, rate, voice } = getSettings();
     const options: TtsParams = { text: safeText, pitch, rate, voice };

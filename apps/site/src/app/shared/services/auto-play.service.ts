@@ -39,6 +39,7 @@ export class AutoPlayService {
   private myBooksService = inject(MyBooksService);
   private previousBookHash?: string;
   private preloadChain?: Promise<void>;
+  private runToken = 0;
 
   constructor() {
     this.cursorPositionService.position$
@@ -94,7 +95,11 @@ export class AutoPlayService {
   }
 
   public stop(): void {
-    this.audioPlayer.stop();
+    // Invalidate the running playback loop before stopping so it does not
+    // continue with the next paragraph after the audio is rewound.
+    this.runToken++;
+    this.audioPlayer.reset();
+    this.voiceAudio.cancelAll();
   }
 
   public get stopped$(): Observable<boolean> {
@@ -105,11 +110,22 @@ export class AutoPlayService {
     if (this.audioPlayer.stopped) {
       this.start();
     } else {
-      this.stop();
+      this.pause();
     }
   }
 
+  /**
+   * Pauses playback, keeping the current position so it can be resumed from
+   * where it stopped.
+   */
+  public pause(): void {
+    this.runToken++;
+    this.audioPlayer.stop();
+  }
+
   public async start(index = -1) {
+    const token = ++this.runToken;
+
     const book = this.activeBook();
     if (book) {
       this.myBooksService.addOrUpdate(book);
@@ -121,7 +137,14 @@ export class AutoPlayService {
 
     while (true) {
       await this.autoScrollingEnded();
+      if (token !== this.runToken) {
+        return;
+      }
+
       await this.ensureAudioDataReady();
+      if (token !== this.runToken) {
+        return;
+      }
 
       const text =
         this.activeBook()!.textParagraphs[this.cursorPositionService.position];
@@ -138,6 +161,9 @@ export class AutoPlayService {
       this.preloadParagraphsAhead(this.cursorPositionService.position + 1);
 
       await this.audioPlayer.play();
+      if (token !== this.runToken) {
+        return;
+      }
 
       if (
         !this.audioPlayer.stopped &&

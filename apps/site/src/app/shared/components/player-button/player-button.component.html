@@ -5,7 +5,7 @@
   matTooltipPosition="below"
   matTooltipShowDelay="1500"
   [disabled]="(autoPlayService.stopped$ | async) === false"
-  (click)="click($event, true)"
+  (click)="play()"
 >
   <mat-icon>play_arrow</mat-icon>
 </button>
@@ -16,7 +16,17 @@
   matTooltipPosition="below"
   matTooltipShowDelay="1500"
   [disabled]="autoPlayService.stopped$ | async"
-  (click)="click($event, false)"
+  (click)="pause()"
 >
   <mat-icon>pause</mat-icon>
+</button>
+<button
+  mat-mini-fab
+  color="success"
+  matTooltip="Остановить"
+  matTooltipPosition="below"
+  matTooltipShowDelay="1500"
+  (click)="stop()"
+>
+  <mat-icon>stop</mat-icon>
 </button>

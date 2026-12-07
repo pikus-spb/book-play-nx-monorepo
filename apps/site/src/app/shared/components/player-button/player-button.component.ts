@@ -1,10 +1,5 @@
 import { AsyncPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  HostListener,
-  inject,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatMiniFabButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -16,21 +11,26 @@ import { AutoPlayService } from '../../services/auto-play.service';
   styleUrl: 'player-button.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatMiniFabButton, MatTooltip, MatIcon, AsyncPipe],
+  host: {
+    '(document:keydown.space)': 'toggle()',
+  },
 })
 export class PlayerButtonComponent {
   autoPlayService = inject(AutoPlayService);
 
-  @HostListener('document:keydown.space', ['$event'])
-  public click(event: Event, forceStart?: boolean) {
-    const node = event.target as HTMLElement;
-    if (node) {
-      if (forceStart === undefined) {
-        this.autoPlayService.toggle();
-      } else if (forceStart) {
-        this.autoPlayService.start();
-      } else {
-        this.autoPlayService.stop();
-      }
-    }
+  public toggle(): void {
+    this.autoPlayService.toggle();
+  }
+
+  public play(): void {
+    this.autoPlayService.start();
+  }
+
+  public pause(): void {
+    this.autoPlayService.pause();
+  }
+
+  public stop(): void {
+    this.autoPlayService.stop();
   }
 }

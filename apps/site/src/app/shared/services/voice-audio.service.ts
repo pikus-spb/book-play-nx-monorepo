@@ -16,6 +16,7 @@ export class VoiceAudioService {
   private ttsApiService = inject(TtsApiService);
   private cache = new Map<string, AudioCacheRecord>();
   private inflight = new Map<string, Promise<string>>();
+  private activeControllers = new Set<AbortController>();
 
   getCached(text: string): string {
     return this.cache.get(text)?.data ?? '';
@@ -31,19 +32,54 @@ export class VoiceAudioService {
     if (pending) {
       return pending;
     }
-    const abort$ = fromEvent(signal, 'abort');
+    if (signal.aborted) {
+      return '';
+    }
+
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    signal.addEventListener('abort', abort, { once: true });
+    if (signal.aborted) {
+      controller.abort();
+    }
+    this.activeControllers.add(controller);
+
+    const abort$ = fromEvent(controller.signal, 'abort');
     const request = firstValueFrom(
-      this.ttsApiService.textToSpeech(text).pipe(switchMap(blobToBase64), takeUntil(abort$))
+      this.ttsApiService
+        .textToSpeech(text)
+        .pipe(switchMap(blobToBase64), takeUntil(abort$))
     )
       .then((data) => {
         this.cache.set(text, { data, timestamp: Date.now() });
         this.cleanUpCache();
         return data;
       })
-      .finally(() => this.inflight.delete(text));
+      .catch((error: unknown) => {
+        // A cancelled request is expected when playback is stopped.
+        if (controller.signal.aborted) {
+          return '';
+        }
+        throw error;
+      })
+      .finally(() => {
+        signal.removeEventListener('abort', abort);
+        this.activeControllers.delete(controller);
+        this.inflight.delete(text);
+      });
 
     this.inflight.set(text, request);
     return request;
+  }
+
+  /**
+   * Cancels every TTS request that is currently in flight. Cached audio is
+   * kept, so already loaded paragraphs do not need to be requested again.
+   */
+  cancelAll(): void {
+    for (const controller of Array.from(this.activeControllers)) {
+      controller.abort();
+    }
   }
 
   reset(): void {

@@ -11,5 +11,7 @@ export * from './lib/services/player/viewport-scroller.service';
 export * from './lib/services/router-helper.service';
 export * from './lib/services/tts/equalizer.service';
 export * from './lib/services/tts/tts-api.service';
+export * from './lib/utils/abbreviations-ru';
 export * from './lib/utils/number-to-words-ru';
+export * from './lib/utils/roman-numerals';
 export * from './lib/utils/settings';
