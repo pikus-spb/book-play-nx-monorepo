@@ -32,6 +32,17 @@ export interface AdvancedSearchParams {
   rating: number;
 }
 
+export interface MyBookRecord {
+  /** Stable identifier: DB book id, or a book hash for locally imported files. */
+  key: string;
+  /** Book display name (author - title). */
+  name: string;
+  /** URL that reopens the book in the player. */
+  url: string;
+  /** Timestamp (ms) of the last time the book was opened. */
+  timestamp: number;
+}
+
 export class Book {
   public id?: string;
   public authorId?: string;

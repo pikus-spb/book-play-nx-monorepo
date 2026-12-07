@@ -1,0 +1,15 @@
+<div class="container">
+  <h1>Мои книги</h1>
+  <div class="books-list">
+    @for (book of books; track book.key) {
+    <div class="book-item">
+      <a [routerLink]="book.url">{{ book.name }}</a>
+      <span class="timestamp"
+        >({{ book.timestamp | date : 'dd.MM.yyyy HH:mm' }})</span
+      >
+    </div>
+    } @empty {
+    <span>Вы ещё не открывали ни одной книги.</span>
+    }
+  </div>
+</div>

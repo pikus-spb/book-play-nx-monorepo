@@ -3,6 +3,7 @@ import { Route } from '@angular/router';
 import {
   ADVANCED_BOOK_SEARCH_TITLE,
   DEFAULT_TITLE,
+  MY_BOOKS_PAGE_TITLE,
   NOT_FOUND_PAGE_TITLE,
   RIGHTHOLDERS_PAGE_TITLE,
   SETTINGS_PAGE_TITLE,
@@ -174,7 +175,16 @@ export const APP_ROUTES: Route[] = [
     },
     title: SETTINGS_PAGE_TITLE,
   },
-  
+  {
+    path: 'my-books',
+    loadComponent() {
+      return import(
+        '../../features/my-books/components/my-books/my-books.component'
+      ).then((imported) => imported.MyBooksComponent);
+    },
+    title: MY_BOOKS_PAGE_TITLE,
+  },
+
   {
     path: '',
     pathMatch: 'full',

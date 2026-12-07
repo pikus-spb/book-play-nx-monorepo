@@ -43,6 +43,9 @@ export const SETTINGS_PAGE_TITLE = [
   'Настройки сайта',
   DEFAULT_TITLE_PREFIX,
 ].join(' - ');
+export const MY_BOOKS_PAGE_TITLE = ['Мои книги', DEFAULT_TITLE_PREFIX].join(
+  ' - '
+);
 export const EMPTY_CONTEXT =
   'бесплатная платформа для прослушивания книг, озвученных нейросетью.';
 export const BOOK_SEARCH_TITLE_CONTEXT =
@@ -59,7 +62,8 @@ export const SETTINGS_VOICE_PITCH_DELTA = 15;
 // BOOKS CRAWLER
 export const MAX_IMAGE_DATA_LENGTH = 1000000;
 // TTS API
-export const YANDEX_TTS_API_URL = 'https://tts.api.cloud.yandex.net/speech/v1/tts:synthesize';
+export const YANDEX_TTS_API_URL =
+  'https://tts.api.cloud.yandex.net/speech/v1/tts:synthesize';
 export const YANDEX_TTS_API_DEFAULT_OPTIONS = Object.freeze({
   key: '069b6659-984b-4c5f-880e-aaedcfd84102',
   format: 'mp3',

@@ -21,6 +21,7 @@ import {
 } from 'rxjs';
 import { ActiveBookService } from './active-book.service';
 import { AudioPreloadingService } from './audio-preloading.service';
+import { MyBooksService } from './my-books.service';
 import { VoiceAudioService } from './voice-audio.service';
 
 @Injectable({
@@ -35,6 +36,7 @@ export class AutoPlayService {
   private domHelper = inject(DomHelperService);
   private audioPreloadingService = inject(AudioPreloadingService);
   private voiceAudio = inject(VoiceAudioService);
+  private myBooksService = inject(MyBooksService);
   private previousBookHash?: string;
   private preloadChain?: Promise<void>;
 
@@ -108,6 +110,11 @@ export class AutoPlayService {
   }
 
   public async start(index = -1) {
+    const book = this.activeBook();
+    if (book) {
+      this.myBooksService.addOrUpdate(book);
+    }
+
     if (index >= 0 && index < this.bookLength) {
       this.cursorPositionService.position = index;
     }
