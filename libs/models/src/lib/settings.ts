@@ -16,7 +16,7 @@ export interface VoiceSettings {
 export const DefaultSettings: Settings = {
   readerViewMode: 'warm',
   timer: 0,
-  voice: Voices.Dmitry,
+  voice: Voices.F5,
   rate: '0',
   pitch: '0',
 };
