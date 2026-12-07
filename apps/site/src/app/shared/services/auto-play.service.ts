@@ -125,7 +125,13 @@ export class AutoPlayService {
 
       const text =
         this.activeBook()!.textParagraphs[this.cursorPositionService.position];
-      this.audioPlayer.setAudio(this.voiceAudio.getCached(text));
+      const audio = this.voiceAudio.getCached(text);
+
+      // If the same paragraph was paused mid-playback, keep the loaded audio so
+      // it continues from where it stopped instead of restarting the paragraph.
+      if (!this.audioPlayer.canResume(audio)) {
+        this.audioPlayer.setAudio(audio);
+      }
 
       // Preload the following paragraphs while the current one is playing,
       // so the next paragraph is already available when playback moves on.

@@ -16,6 +16,7 @@ import {
 export class DomAudioHelperService implements OnDestroy {
   private audio!: HTMLAudioElement;
   private destroyed$ = new Subject<void>();
+  private currentSource?: string;
   public stopped$ = new BehaviorSubject<boolean>(true);
 
   public get stopped(): boolean {
@@ -38,6 +39,21 @@ export class DomAudioHelperService implements OnDestroy {
     }
     this.audio.src = base64Data;
     this.audio.load();
+    this.currentSource = base64Data;
+  }
+
+  /**
+   * Returns true when the given audio is already loaded and was paused
+   * mid-playback. In that case playback can continue from the position where
+   * it stopped instead of re-setting (and restarting) the audio.
+   */
+  public canResume(base64Data: string): boolean {
+    return (
+      !!base64Data &&
+      this.currentSource === base64Data &&
+      this.audio.currentTime > 0 &&
+      !this.audio.ended
+    );
   }
 
   public async play(): Promise<boolean | Event> {
